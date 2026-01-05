@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../controllers/task_controller.dart';
-import '../../desig_system/app_colors.dart';
-import '../../desig_system/app_typography.dart';
-import '../../desig_system/app_spacing.dart';
+import '../../design_system/app_colors.dart';
+import '../../design_system/app_typography.dart';
+import '../../design_system/app_spacing.dart';
 
 class AddTaskPage extends StatefulWidget {
   const AddTaskPage({super.key});
@@ -12,16 +12,18 @@ class AddTaskPage extends StatefulWidget {
 }
 
 class _AddTaskPageState extends State<AddTaskPage> {
-  final controller = TaskController();
+  final TaskController controller = TaskController();
 
-  final titleCtrl = TextEditingController();
-  final noteCtrl = TextEditingController();
+  final TextEditingController titleCtrl = TextEditingController();
+  final TextEditingController noteCtrl = TextEditingController();
 
   String? selectedCourse;
   DateTime? selectedDate;
   bool isDone = false;
 
-  final courses = [
+  bool titleError = false;
+
+  final List<String> courses = [
     'PPB',
     'PPW',
     'Manpro',
@@ -31,6 +33,58 @@ class _AddTaskPageState extends State<AddTaskPage> {
     'KWU',
     'WGTIK',
   ];
+
+  /// ================= LOGIC STATUS =================
+  String _getStatusByDeadline(DateTime deadline) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final d = DateTime(deadline.year, deadline.month, deadline.day);
+
+    if (d.isBefore(today)) return 'TERLAMBAT';
+    return 'BERJALAN';
+  }
+
+  /// ================= SUBMIT =================
+  Future<void> _submit() async {
+    setState(() {
+      titleError = titleCtrl.text.isEmpty;
+    });
+
+    if (titleError || selectedCourse == null || selectedDate == null) {
+      return;
+    }
+
+    final status =
+        isDone ? 'SELESAI' : _getStatusByDeadline(selectedDate!);
+
+    await controller.add({
+      'title': titleCtrl.text,
+      'course': selectedCourse!,
+      'deadline':
+          selectedDate!.toIso8601String().substring(0, 10),
+      'status': status,
+      'note': noteCtrl.text,
+      'is_done': isDone,
+    });
+
+    Navigator.pop(context);
+  }
+
+  /// ================= DATE PICKER =================
+  Future<void> _pickDate() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2030),
+    );
+
+    if (date != null) {
+      setState(() {
+        selectedDate = date;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,24 +99,28 @@ class _AddTaskPageState extends State<AddTaskPage> {
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           children: [
-            /// FORM CARD
+            /// ================= FORM CARD =================
             Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               decoration: _cardDecoration(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Judul Tugas', style: AppTextStyle.caption),
+                  /// JUDUL TUGAS
+                  _label('Judul Tugas'),
                   TextField(
                     controller: titleCtrl,
-                    decoration: const InputDecoration(
-                      hintText: 'Masukkan judul tugas',
+                    decoration: _inputDecoration(
+                      hint: 'Masukkan judul tugas',
+                      errorText:
+                          titleError ? 'Judul tugas wajib diisi' : null,
                     ),
                   ),
 
                   const SizedBox(height: AppSpacing.md),
 
-                  Text('Mata Kuliah', style: AppTextStyle.caption),
+                  /// MATA KULIAH
+                  _label('Mata Kuliah'),
                   DropdownButtonFormField<String>(
                     value: selectedCourse,
                     hint: const Text('Pilih mata kuliah'),
@@ -79,15 +137,18 @@ class _AddTaskPageState extends State<AddTaskPage> {
                         selectedCourse = value;
                       });
                     },
+                    decoration: _inputDecoration(),
                   ),
 
                   const SizedBox(height: AppSpacing.md),
 
-                  Text('Deadline', style: AppTextStyle.caption),
+                  /// DEADLINE
+                  _label('Deadline'),
                   TextField(
                     readOnly: true,
-                    decoration: InputDecoration(
-                      hintText: selectedDate == null
+                    onTap: _pickDate,
+                    decoration: _inputDecoration(
+                      hint: selectedDate == null
                           ? 'Pilih tanggal'
                           : selectedDate!
                               .toIso8601String()
@@ -95,11 +156,11 @@ class _AddTaskPageState extends State<AddTaskPage> {
                       suffixIcon:
                           const Icon(Icons.calendar_today),
                     ),
-                    onTap: _pickDate,
                   ),
 
                   const SizedBox(height: AppSpacing.md),
 
+                  /// SELESAI
                   CheckboxListTile(
                     value: isDone,
                     onChanged: (v) {
@@ -108,17 +169,21 @@ class _AddTaskPageState extends State<AddTaskPage> {
                       });
                     },
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Tugas sudah selesai'),
+                    title: Text(
+                      'Tugas sudah selesai',
+                      style: AppTextStyle.subtitle,
+                    ),
                   ),
 
                   const SizedBox(height: AppSpacing.md),
 
-                  Text('Catatan', style: AppTextStyle.caption),
+                  /// CATATAN
+                  _label('Catatan'),
                   TextField(
                     controller: noteCtrl,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      hintText: 'Catatan tambahan (opsional)',
+                    decoration: _inputDecoration(
+                      hint: 'Catatan tambahan (opsional)',
                     ),
                   ),
                 ],
@@ -127,12 +192,17 @@ class _AddTaskPageState extends State<AddTaskPage> {
 
             const Spacer(),
 
-            /// BUTTON
+            /// ================= BUTTON =================
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                     child: const Text('Batal'),
                   ),
                 ),
@@ -142,15 +212,17 @@ class _AddTaskPageState extends State<AddTaskPage> {
                     onPressed: _submit,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                    child: Text(
-                    'Simpan',
-                    style: AppTextStyle.body.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+                    child: const Text(
+                      'Simpan',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-
                   ),
                 ),
               ],
@@ -161,69 +233,64 @@ class _AddTaskPageState extends State<AddTaskPage> {
     );
   }
 
-  Future<void> _pickDate() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2024),
-      lastDate: DateTime(2030),
+  /// ================= LABEL =================
+  Widget _label(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: AppTextStyle.caption.copyWith(
+          fontWeight: FontWeight.w700, // 🔥 BOLD
+        ),
+      ),
     );
-
-    if (date != null) {
-      setState(() {
-        selectedDate = date;
-      });
-    }
   }
 
-Future<void> _submit() async {
-    if (titleCtrl.text.isEmpty ||
-        selectedCourse == null ||
-        selectedDate == null) {
-      return;
-    }
-
-    final status = isDone
-        ? 'SELESAI'
-        : _getStatusByDeadline(selectedDate!);
-
-    await controller.add({
-      'title': titleCtrl.text,
-      'course': selectedCourse!,
-      'deadline': selectedDate!
-          .toIso8601String()
-          .substring(0, 10),
-      'status': status,
-      'note': noteCtrl.text,
-      'is_done': isDone,
-    });
-
-    Navigator.pop(context);
+  /// ================= INPUT DECORATION =================
+  InputDecoration _inputDecoration({
+    String? hint,
+    String? errorText,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      errorText: errorText,
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: AppColors.surface,
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: AppColors.primary),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Colors.red),
+      ),
+    );
   }
-  
+
+  /// ================= CARD DECORATION =================
   BoxDecoration _cardDecoration() {
     return BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       boxShadow: [
         BoxShadow(
           color: Colors.black.withOpacity(0.05),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
+          blurRadius: 14,
+          offset: const Offset(0, 6),
         ),
       ],
     );
   }
-}
-
-String _getStatusByDeadline(DateTime deadline) {
-  final today = DateTime.now();
-  final todayDate = DateTime(today.year, today.month, today.day);
-  final deadlineDate =
-      DateTime(deadline.year, deadline.month, deadline.day);
-
-  if (deadlineDate.isBefore(todayDate)) {
-    return 'TERLAMBAT';
-  }
-  return 'BERJALAN';
 }

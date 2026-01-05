@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../controllers/task_controller.dart';
 import '../../models/task_model.dart';
-import '../../desig_system/app_colors.dart';
-import '../../desig_system/app_typography.dart';
-import '../../desig_system/app_spacing.dart';
+import '../../design_system/app_colors.dart';
+import '../../design_system/app_typography.dart';
+import '../../design_system/app_spacing.dart';
 import 'task_detail_page.dart';
 import 'add_task_page.dart';
 

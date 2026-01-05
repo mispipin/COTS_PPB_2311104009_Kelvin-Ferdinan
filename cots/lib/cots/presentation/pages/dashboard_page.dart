@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../desig_system/app_colors.dart';
-import '../../desig_system/app_typography.dart';
-import '../../desig_system/app_spacing.dart';
+import '../../design_system/app_colors.dart';
+import '../../design_system/app_typography.dart';
+import '../../design_system/app_spacing.dart';
 import '../../controllers/task_controller.dart';
 import '../../models/task_model.dart';
 import 'task_list_page.dart';
@@ -41,12 +41,13 @@ class DashboardPage extends StatelessWidget {
           ),
         ],
       ),
-
       body: FutureBuilder<List<Task>>(
         future: controller.fetchAll(),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
           }
 
           final tasks = snapshot.data!;
@@ -61,9 +62,15 @@ class DashboardPage extends StatelessWidget {
                 /// SUMMARY
                 Row(
                   children: [
-                    _summaryCard('Total Tugas', tasks.length.toString()),
+                    _summaryCard(
+                      title: 'Total Tugas',
+                      value: tasks.length.toString(),
+                    ),
                     const SizedBox(width: AppSpacing.md),
-                    _summaryCard('Selesai', selesai.toString()),
+                    _summaryCard(
+                      title: 'Selesai',
+                      value: selesai.toString(),
+                    ),
                   ],
                 ),
 
@@ -72,7 +79,7 @@ class DashboardPage extends StatelessWidget {
                 Text('Tugas Terdekat', style: AppTextStyle.subtitle),
                 const SizedBox(height: AppSpacing.md),
 
-                /// LIST TERDEKAT
+                /// LIST TUGAS TERDEKAT
                 Expanded(
                   child: ListView.builder(
                     itemCount: tasks.length,
@@ -120,23 +127,34 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
-  Widget _summaryCard(String title, String value) {
+  /// ================= SUMMARY CARD =================
+  Widget _summaryCard({
+    required String title,
+    required String value,
+  }) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: _cardDecoration(),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, // 🔥 RATA KIRI
           children: [
             Text(title, style: AppTextStyle.caption),
             const SizedBox(height: 4),
-            Text(value, style: AppTextStyle.title),
+            Text(
+              value,
+              style: AppTextStyle.title.copyWith(fontSize: 28),
+            ),
           ],
         ),
       ),
     );
   }
 
+  /// ================= TASK CARD =================
   Widget _taskCard(BuildContext context, Task task) {
+    final bool isLate = task.status == 'TERLAMBAT';
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -152,6 +170,7 @@ class DashboardPage extends StatelessWidget {
         decoration: _cardDecoration(),
         child: Row(
           children: [
+            /// KIRI — INFO TUGAS
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,37 +178,70 @@ class DashboardPage extends StatelessWidget {
                   Text(task.title, style: AppTextStyle.subtitle),
                   const SizedBox(height: 4),
                   Text(task.course, style: AppTextStyle.caption),
+                  const SizedBox(height: 4),
+
+                  /// DEADLINE
+                  Text(
+                    'Deadline: ${task.deadline}',
+                    style: AppTextStyle.caption.copyWith(
+                      color: isLate
+                          ? AppColors.danger
+                          : AppColors.textSecondary,
+                    ),
+                  ),
                 ],
               ),
             ),
-            _statusBadge(task.status),
+
+            /// KANAN — STATUS + ARROW
+            Row(
+              children: [
+                _statusBadge(task.status),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.chevron_right,
+                  color: Colors.grey,
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 
+  /// ================= STATUS BADGE =================
   Widget _statusBadge(String status) {
-    final isDone = status == 'SELESAI';
+    Color color;
+
+    switch (status) {
+      case 'SELESAI':
+        color = AppColors.success;
+        break;
+      case 'TERLAMBAT':
+        color = AppColors.danger;
+        break;
+      default:
+        color = AppColors.primary;
+    }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: isDone
-            ? AppColors.success.withOpacity(0.15)
-            : AppColors.primary.withOpacity(0.15),
+        color: color.withOpacity(0.15),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         status,
         style: AppTextStyle.caption.copyWith(
-          color: isDone ? AppColors.success : AppColors.primary,
+          color: color,
           fontWeight: FontWeight.w600,
         ),
       ),
     );
   }
 
+  /// ================= CARD DECORATION =================
   BoxDecoration _cardDecoration() {
     return BoxDecoration(
       color: AppColors.surface,

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../models/task_model.dart';
 import '../../controllers/task_controller.dart';
-import '../../desig_system/app_colors.dart';
-import '../../desig_system/app_typography.dart';
-import '../../desig_system/app_spacing.dart';
+import '../../design_system/app_colors.dart';
+import '../../design_system/app_typography.dart';
+import '../../design_system/app_spacing.dart';
 
 class TaskDetailPage extends StatefulWidget {
   final Task task;
@@ -27,26 +27,14 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     _status = widget.task.status;
   }
 
-  Future<void> _saveNote() async {
+  Future<void> _save() async {
     await _controller.updateTask(widget.task.id, {
       'note': _noteController.text,
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Perubahan disimpan')),
-    );
-  }
-
-  Future<void> _toggleDone(bool value) async {
-    setState(() {
-      _isDone = value;
-      _status = value ? 'SELESAI' : 'BERJALAN';
-    });
-
-    await _controller.updateTask(widget.task.id, {
       'is_done': _isDone,
-      'status': _status,
+      'status': _isDone ? 'SELESAI' : _status,
     });
+
+    Navigator.pop(context);
   }
 
   @override
@@ -62,41 +50,124 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           children: [
-            /// CARD DETAIL TUGAS
-            _buildDetailCard(),
+            /// ================= CARD DETAIL (BESAR) =================
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.lg), // 🔥 LEBIH BESAR
+              decoration: _cardDecoration(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _label('Judul Tugas'),
+                  Text(
+                    widget.task.title,
+                    style: AppTextStyle.subtitle.copyWith(
+                      fontSize: 18,
+                    ),
+                  ),
+
+                  const SizedBox(height: AppSpacing.md),
+
+                  _label('Mata Kuliah'),
+                  Text(
+                    widget.task.course,
+                    style: AppTextStyle.body,
+                  ),
+
+                  const SizedBox(height: AppSpacing.md),
+
+                  _label('Deadline'),
+                  Text(
+                    widget.task.deadline,
+                    style: AppTextStyle.body,
+                  ),
+
+                  const SizedBox(height: AppSpacing.md),
+
+                  _label('Status'),
+                  _statusBadge(_status),
+                ],
+              ),
+            ),
 
             const SizedBox(height: AppSpacing.lg),
 
-            /// PENYELESAIAN
-            _buildCompletionCard(),
+            /// ================= PENYELESAIAN =================
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: _cardDecoration(),
+              child: CheckboxListTile(
+                value: _isDone,
+                onChanged: (value) {
+                  setState(() {
+                    _isDone = value ?? false;
+                    _status = _isDone ? 'SELESAI' : 'BERJALAN';
+                  });
+                },
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'Tugas sudah selesai',
+                  style: AppTextStyle.subtitle,
+                ),
+                subtitle: Text(
+                  'Centang jika tugas sudah final.',
+                  style: AppTextStyle.caption,
+                ),
+              ),
+            ),
 
             const SizedBox(height: AppSpacing.lg),
 
-            /// CATATAN
-            _buildNoteCard(),
+            /// ================= CATATAN =================
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: _cardDecoration(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Catatan',
+                    style: AppTextStyle.subtitle,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextField(
+                    controller: _noteController,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      hintText: 'Catatan tambahan',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide:
+                            BorderSide(color: AppColors.border),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
             const SizedBox(height: AppSpacing.lg),
 
-            /// BUTTON SIMPAN
+            /// ================= BUTTON =================
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _saveNote,
+                onPressed: _save,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: Text(
+                child: const Text(
                   'Simpan Perubahan',
-                  style: AppTextStyle.body.copyWith(
+                  style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-
               ),
             ),
           ],
@@ -105,108 +176,47 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     );
   }
 
-  /// ================= CARD DETAIL =================
-  Widget _buildDetailCard() {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: _cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Judul Tugas', style: AppTextStyle.caption),
-          const SizedBox(height: 4),
-          Text(widget.task.title, style: AppTextStyle.subtitle),
-
-          const SizedBox(height: AppSpacing.md),
-
-          Text('Mata Kuliah', style: AppTextStyle.caption),
-          const SizedBox(height: 4),
-          Text(widget.task.course, style: AppTextStyle.body),
-
-          const SizedBox(height: AppSpacing.md),
-
-          Text('Deadline', style: AppTextStyle.caption),
-          const SizedBox(height: 4),
-          Text(widget.task.deadline, style: AppTextStyle.body),
-
-          const SizedBox(height: AppSpacing.md),
-
-          Text('Status', style: AppTextStyle.caption),
-          const SizedBox(height: 6),
-
-          _buildStatusBadge(),
-        ],
+  /// ================= LABEL BOLD =================
+  Widget _label(String text) {
+    return Text(
+      text,
+      style: AppTextStyle.caption.copyWith(
+        fontWeight: FontWeight.w700, // 🔥 BOLD
       ),
     );
   }
 
   /// ================= STATUS BADGE =================
-  Widget _buildStatusBadge() {
-    final isDone = _status == 'SELESAI';
+  Widget _statusBadge(String status) {
+    Color color;
+
+    switch (status) {
+      case 'SELESAI':
+        color = AppColors.success;
+        break;
+      case 'TERLAMBAT':
+        color = AppColors.danger;
+        break;
+      default:
+        color = AppColors.primary;
+    }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 6,
+      ),
       decoration: BoxDecoration(
-        color: isDone
-            ? AppColors.success.withOpacity(0.15)
-            : AppColors.primary.withOpacity(0.15),
+        color: color.withOpacity(0.15),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        _status,
+        status,
         style: AppTextStyle.caption.copyWith(
-          color: isDone ? AppColors.success : AppColors.primary,
+          color: color,
           fontWeight: FontWeight.w600,
         ),
-      ),
-    );
-  }
-
-  /// ================= PENYELESAIAN =================
-  Widget _buildCompletionCard() {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: _cardDecoration(),
-      child: CheckboxListTile(
-        value: _isDone,
-        onChanged: (value) {
-          if (value != null) _toggleDone(value);
-        },
-        title: const Text(
-          'Tugas sudah selesai',
-          style: TextStyle(fontWeight: FontWeight.w500),
-        ),
-        subtitle: const Text(
-          'Centang jika tugas sudah final.',
-        ),
-        controlAffinity: ListTileControlAffinity.leading,
-        contentPadding: EdgeInsets.zero,
-      ),
-    );
-  }
-
-  /// ================= CATATAN =================
-  Widget _buildNoteCard() {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: _cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Catatan', style: AppTextStyle.subtitle),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: _noteController,
-            maxLines: 4,
-            decoration: InputDecoration(
-              hintText: 'Catatan tambahan',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: AppColors.border),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -215,12 +225,12 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   BoxDecoration _cardDecoration() {
     return BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20), // 🔥 lebih bulat
       boxShadow: [
         BoxShadow(
           color: Colors.black.withOpacity(0.05),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
+          blurRadius: 14,
+          offset: const Offset(0, 6),
         ),
       ],
     );
